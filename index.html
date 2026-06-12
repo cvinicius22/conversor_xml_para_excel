@@ -384,11 +384,11 @@
 
 <script>
 // ─── Estado global ──────────────────────────────────────────────────────────
-let loadedFiles = [];          // lista de objetos File
-let parsedRows = [];           // todas as linhas (itens) das NF-es
-let eventosMap = new Map();    // chave -> { tipo, status, nProt?, xJust? }
+let loadedFiles = [];
+let parsedRows = [];
+let eventosMap = new Map();
 
-// ─── Column definitions (ADICIONADAS: nItem, cEAN, dVenc) ──────────────────
+// ─── Column definitions (inclui nItem, cEAN, dVenc) ────────────────────────
 const COLUMNS = [
   { key: 'situacao',      label: 'Situação',         fmt: 'situacao' },
   { key: 'nNF',           label: 'Nº NF',            fmt: 'mono' },
@@ -403,9 +403,9 @@ const COLUMNS = [
   { key: 'destCNPJCPF',   label: 'CNPJ/CPF Dest.',   fmt: 'mono' },
   { key: 'destMun',       label: 'Cidade Dest.',     fmt: null },
   { key: 'destUF',        label: 'UF Dest.',         fmt: null },
-  { key: 'nItem',         label: 'Nº Item',          fmt: 'mono' },      // NOVO
+  { key: 'nItem',         label: 'Nº Item',          fmt: 'mono' },
   { key: 'cProd',         label: 'Cód. Produto',     fmt: 'mono' },
-  { key: 'cEAN',          label: 'Cód. Barras',      fmt: 'mono' },      // NOVO
+  { key: 'cEAN',          label: 'Cód. Barras',      fmt: 'mono' },
   { key: 'xProd',         label: 'Produto',          fmt: null },
   { key: 'NCM',           label: 'NCM',              fmt: 'mono' },
   { key: 'CFOP',          label: 'CFOP',             fmt: 'mono' },
@@ -443,7 +443,7 @@ const COLUMNS = [
   { key: 'chNFe',         label: 'Chave NF-e',       fmt: 'mono' },
   { key: 'nProt',         label: 'Protocolo',        fmt: 'mono' },
   { key: 'infCpl',        label: 'Inf. Complementar',fmt: null },
-  { key: 'dVenc',         label: 'Vencimento',       fmt: 'date' }       // NOVO
+  { key: 'dVenc',         label: 'Vencimento',       fmt: 'dateOnly' }  // formato apenas data
 ];
 
 const PAG_LABELS = {
@@ -467,7 +467,7 @@ function g(parent, tag, ns = 'http://www.portalfiscal.inf.br/nfe') {
   return el ? el.textContent.trim() : '';
 }
 
-// ─── Parsing de NF-e (com extração de nItem, cEAN, dVenc) ──────────────────
+// ─── Parsing de NF-e (extrai nItem, cEAN, dVenc) ───────────────────────────
 function parseNFe(xmlDoc, fileName) {
   const ns = 'http://www.portalfiscal.inf.br/nfe';
   let situacao = 'autorizada';
@@ -493,8 +493,7 @@ function parseNFe(xmlDoc, fileName) {
   if (tpAmb === '2') situacao = 'homologacao';
   if (tpEmis !== '1' && tpEmis !== '') situacao = 'contingencia';
 
-  const dets = infNFe.getElementsByTagNameNS(ns, 'det');
-  // Extrair data de vencimento da primeira duplicata (se houver)
+  // Extrair data de vencimento (primeira duplicata)
   let dVenc = '';
   const cobr = infNFe.getElementsByTagNameNS(ns, 'cobr')[0] || infNFe.getElementsByTagName('cobr')[0];
   if (cobr) {
@@ -504,10 +503,11 @@ function parseNFe(xmlDoc, fileName) {
     }
   }
 
+  const dets = infNFe.getElementsByTagNameNS(ns, 'det');
   const rows = [];
+
   for (let d = 0; d < (dets.length || 1); d++) {
     const det = dets[d];
-    // Número do item: atributo nItem ou índice+1
     let nItem = '';
     if (det) {
       nItem = det.getAttribute('nItem') || (d+1).toString();
@@ -593,9 +593,9 @@ function parseNFe(xmlDoc, fileName) {
       destCNPJCPF: dest ? (g(dest, 'CNPJ', ns) || g(dest, 'CPF', ns)) : '',
       destMun: dest ? g(dest.getElementsByTagNameNS(ns, 'enderDest')[0] || dest, 'xMun', ns) : '',
       destUF: dest ? g(dest.getElementsByTagNameNS(ns, 'enderDest')[0] || dest, 'UF', ns) : '',
-      nItem: nItem,                                                         // NOVO
+      nItem: nItem,
       cProd: prod ? g(prod, 'cProd', ns) : '',
-      cEAN: prod ? g(prod, 'cEAN', ns) : '',                                 // NOVO
+      cEAN: prod ? g(prod, 'cEAN', ns) : '',
       xProd: prod ? g(prod, 'xProd', ns) : '',
       NCM: prod ? g(prod, 'NCM', ns) : '',
       CFOP: prod ? g(prod, 'CFOP', ns) : '',
@@ -618,7 +618,7 @@ function parseNFe(xmlDoc, fileName) {
       chNFe: prot ? g(prot, 'chNFe', ns) : '',
       nProt: prot ? g(prot, 'nProt', ns) : '',
       infCpl: g(infNFe.getElementsByTagNameNS(ns, 'infAdic')[0] || infNFe, 'infCpl', ns),
-      dVenc: dVenc,                                                         // NOVO
+      dVenc: dVenc,
       _file: fileName,
     };
     rows.push(row);
@@ -658,7 +658,7 @@ function parseEventoCancelamento(xmlDoc) {
   return { chNFe, tipo: 'cancelamento', nProt: nProtEvento };
 }
 
-// ─── Aplicar eventos às NF-es carregadas (inalterado) ───────────────────────
+// ─── Aplicar eventos às NF-es carregadas ────────────────────────────────────
 function aplicarEventos(rows, eventosMap) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -674,19 +674,27 @@ function aplicarEventos(rows, eventosMap) {
   return rows;
 }
 
-// ─── Renderização e helpers (inalterados, mas fmtDate aceitará dVenc) ───────
-function fmtDate(str) {
+// ─── Formatação de datas (com suporte a apenas data para dVenc) ─────────────
+function fmtDate(str, onlyDate = false) {
   if (!str) return '';
   try {
-    return new Date(str).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'});
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    if (onlyDate) {
+      return d.toLocaleDateString('pt-BR');
+    } else {
+      return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
   } catch { return str; }
 }
+
 function fmtMoney(v) {
   if (v === '' || v == null) return '';
   const n = parseFloat(v);
   if (isNaN(n)) return v;
-  return n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
 function situacaoBadge(s) {
   const map = {
     autorizada:  ['sit-aut', 'Autorizada'],
@@ -698,10 +706,12 @@ function situacaoBadge(s) {
   const [cls, lbl] = map[s] || ['sit-den', s];
   return `<span class="sit-badge ${cls}"><span class="sit-dot"></span>${lbl}</span>`;
 }
+
 function cellContent(col, val) {
   if (col.fmt === 'situacao') return situacaoBadge(val);
   if (col.fmt === 'money')    return fmtMoney(val);
-  if (col.fmt === 'date')     return fmtDate(val);
+  if (col.fmt === 'date')     return fmtDate(val, false);
+  if (col.fmt === 'dateOnly') return fmtDate(val, true);   // apenas data
   if (col.fmt === 'indpag')   return val;
   return val || '';
 }
@@ -711,7 +721,7 @@ let sortState = { col: null, asc: true };
 function renderTable(rows) {
   const thead = document.getElementById('table-head');
   const tbody = document.getElementById('table-body');
-  thead.innerHTML = '</tr>' + COLUMNS.map((c, i) => `
+  thead.innerHTML = '<tr>' + COLUMNS.map((c, i) => `
     <th data-col="${i}" class="${sortState.col===i?'sorted':''}">
       ${c.label}<span class="sort-arrow">${sortState.col===i ? (sortState.asc?'▲':'▼') : '⇅'}</span>
     </th>`).join('') + '</tr>';
@@ -732,12 +742,12 @@ function renderTable(rows) {
     '<tr>' + COLUMNS.map(c => {
       const val = row[c.key] ?? '';
       const mono = (c.fmt==='mono') ? ' class="mono"' : '';
-      return `<td${mono} title="${String(val).replace(/"/g,'&quot;')}">${cellContent(c,val)}</td>`;
+      return `<td${mono} title="${String(val).replace(/"/g,'&quot;')}">${cellContent(c, val)}</td>`;
     }).join('') + '</tr>'
   ).join('');
 }
 
-// ⭐ Função que conta notas distintas (já corrigida)
+// ⭐ Contagem de notas distintas
 function updateStats(rows) {
   const notasMap = new Map();
   for (const row of rows) {
@@ -760,6 +770,7 @@ function updateStats(rows) {
   document.getElementById('st-con').textContent = con;
 }
 
+// Filtro de busca
 document.getElementById('search-input').addEventListener('input', function() {
   const q = this.value.toLowerCase();
   const filtered = parsedRows.filter(r =>
@@ -776,7 +787,7 @@ document.getElementById('search-input').addEventListener('input', function() {
   renderTable(filtered);
 });
 
-// ─── Manipulação de arquivos (inalterado) ───────────────────────────────────
+// ─── Manipulação de arquivos ────────────────────────────────────────────────
 function addFiles(newFiles) {
   const existing = new Set(loadedFiles.map(f => f.name + f.size));
   Array.from(newFiles).forEach(f => {
@@ -816,7 +827,7 @@ dz.addEventListener('drop', e => {
 });
 document.getElementById('xml-input').addEventListener('change', e => addFiles(e.target.files));
 
-// ─── Processamento principal (inalterado) ───────────────────────────────────
+// ─── Processamento principal ────────────────────────────────────────────────
 document.getElementById('btn-process').addEventListener('click', async () => {
   if (!loadedFiles.length) return;
   parsedRows = [];
@@ -868,16 +879,26 @@ document.getElementById('btn-process').addEventListener('click', async () => {
   showToast(`✅ ${parsedRows.length} linha(s) processada(s) e eventos aplicados.`);
 });
 
-// ─── Exportação Excel (ajustada para incluir novas colunas) ─────────────────
+// ─── Exportação Excel (com ajuste para data de vencimento sem hora) ─────────
 document.getElementById('btn-export').addEventListener('click', () => {
   if (!parsedRows.length) return;
   const headers = COLUMNS.map(c => c.label);
   const data = parsedRows.map(row =>
     COLUMNS.map(c => {
-      const v = row[c.key] ?? '';
-      if (c.fmt === 'money') { const n = parseFloat(v); return isNaN(n) ? v : n; }
+      let v = row[c.key] ?? '';
+      if (c.fmt === 'money') {
+        const n = parseFloat(v);
+        return isNaN(n) ? v : n;
+      }
       if (c.fmt === 'date' && v) {
         try { return new Date(v).toLocaleString('pt-BR'); } catch { return v; }
+      }
+      if (c.fmt === 'dateOnly' && v) {   // Vencimento: só data
+        try {
+          const d = new Date(v);
+          if (!isNaN(d.getTime())) return d.toLocaleDateString('pt-BR');
+        } catch {}
+        return v;
       }
       return v;
     })
