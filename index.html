@@ -3,24 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NF-e Converter — XML → Excel (com suporte a cancelamento)</title>
+<title>NF-e Converter — XML → Excel</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
   :root {
-    --bg:        #0d0f14;
-    --surface:   #151820;
-    --card:      #1c2030;
-    --border:    #252a3a;
-    --accent:    #3b82f6;
-    --accent2:   #6366f1;
-    --green:     #22c55e;
-    --red:       #ef4444;
+    --bg:        #080b10;
+    --surface:   #0e1117;
+    --card:      #141820;
+    --card2:     #1a1f2e;
+    --border:    #1e2435;
+    --border2:   #252d40;
+    --accent:    #4f8ef7;
+    --accent2:   #7c6ff7;
+    --accent3:   #06b6d4;
+    --green:     #10b981;
+    --green2:    #059669;
+    --red:       #f43f5e;
     --yellow:    #f59e0b;
     --text:      #e2e8f0;
-    --muted:     #64748b;
+    --text2:     #94a3b8;
+    --muted:     #475569;
     --mono:      'JetBrains Mono', monospace;
+    --radius:    10px;
+    --radius-lg: 14px;
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,170 +42,357 @@
     flex-direction: column;
   }
 
+  /* ── Header ── */
   header {
-    padding: 20px 40px;
+    padding: 0 32px;
+    height: 56px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
-  .logo-icon {
-    width: 36px; height: 36px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-radius: 8px;
-    display: grid; place-items: center;
-    font-size: 18px;
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
-  header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
-  header span { font-size: 13px; color: var(--muted); margin-left: 4px; }
+  .logo-mark {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .logo-text { font-size: 14px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo-tag {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text2);
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 5px;
+    padding: 2px 7px;
+    letter-spacing: 0.3px;
+  }
+  .header-divider {
+    flex: 1;
+  }
+  .header-hint {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .header-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
 
+  /* ── Layout ── */
   main {
     flex: 1;
     display: grid;
-    grid-template-columns: 320px 1fr;
-    gap: 0;
+    grid-template-columns: 300px 1fr;
+    min-height: calc(100vh - 56px);
   }
 
+  /* ── Sidebar ── */
   aside {
     background: var(--surface);
     border-right: 1px solid var(--border);
-    padding: 28px 24px;
+    padding: 24px 20px;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
+    overflow-y: auto;
   }
 
   .section-label {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 1.2px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--muted);
     margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
   }
 
+  /* ── Dropzone ── */
   .dropzone {
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    padding: 28px 16px;
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 28px 16px 24px;
     text-align: center;
     cursor: pointer;
     transition: border-color .2s, background .2s;
     position: relative;
+    background: var(--card);
   }
   .dropzone:hover, .dropzone.drag-over {
     border-color: var(--accent);
-    background: rgba(59,130,246,.06);
+    background: rgba(79,142,247,.05);
   }
   .dropzone input[type="file"] {
     position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
   }
-  .dropzone-icon { font-size: 28px; margin-bottom: 10px; }
-  .dropzone p { font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .dropzone p strong { color: var(--text); font-weight: 500; }
+  .dz-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, rgba(79,142,247,.15), rgba(124,111,247,.15));
+    border: 1px solid rgba(79,142,247,.2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin: 0 auto 14px;
+  }
+  .dropzone p.dz-main { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .dropzone p.dz-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .dz-types {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .dz-type-pill {
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+  }
 
-  .file-list { display: flex; flex-direction: column; gap: 6px; }
+  /* ── File list ── */
+  .file-list { display: flex; flex-direction: column; gap: 5px; }
   .file-item {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 9px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     font-size: 12px;
     animation: fadeIn .2s ease;
+    transition: border-color .15s;
   }
-  .file-item .fi-icon { font-size: 15px; }
-  .file-item .fi-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-  .file-item .fi-remove {
-    cursor: pointer; color: var(--muted); font-size: 16px; line-height: 1;
-    padding: 0 2px;
-    transition: color .15s;
+  .file-item:hover { border-color: var(--border2); }
+  .fi-dot { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); flex-shrink: 0; }
+  .fi-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); font-size: 11px; }
+  .fi-remove {
+    cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1;
+    width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+    transition: color .15s, background .15s;
   }
-  .file-item .fi-remove:hover { color: var(--red); }
+  .fi-remove:hover { color: var(--red); background: rgba(244,63,94,.1); }
 
-  .btn {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 11px 20px;
-    border: none; border-radius: 8px;
-    font-family: inherit; font-size: 13px; font-weight: 600;
-    cursor: pointer;
-    transition: filter .15s, opacity .15s;
-    width: 100%;
+  /* ── Progress ── */
+  .progress-wrap {
+    background: var(--card2);
+    border-radius: 3px;
+    overflow: hidden;
+    height: 3px;
+    margin-bottom: 6px;
   }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    color: #fff;
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width .3s ease;
   }
-  .btn-primary:not(:disabled):hover { filter: brightness(1.1); }
-  .btn-success {
-    background: linear-gradient(135deg, #16a34a, #15803d);
-    color: #fff;
-  }
-  .btn-success:not(:disabled):hover { filter: brightness(1.1); }
+  .progress-label { font-size: 11px; color: var(--text2); text-align: center; }
 
+  /* ── Stats ── */
   .stats-grid {
     display: grid; grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
   }
   .stat-card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
     padding: 12px 14px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .15s;
   }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.c-blue::before  { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .stat-card.c-green::before { background: linear-gradient(90deg, var(--green), var(--accent3)); }
+  .stat-card.c-red::before   { background: linear(90deg, var(--red), #fb7185); background: linear-gradient(90deg, var(--red), #fb7185); }
+  .stat-card.c-yellow::before{ background: linear-gradient(90deg, var(--yellow), #f97316); }
   .stat-val {
     font-family: var(--mono);
-    font-size: 20px; font-weight: 500;
-    color: var(--accent);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 5px;
   }
-  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .stat-card.c-blue  .stat-val { color: var(--accent); }
+  .stat-card.c-green .stat-val { color: var(--green); }
+  .stat-card.c-red   .stat-val { color: var(--red); }
+  .stat-card.c-yellow .stat-val { color: var(--yellow); }
+  .stat-lbl { font-size: 10px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
 
+  /* ── Buttons ── */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px;
+    border: none; border-radius: var(--radius);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: filter .15s, opacity .15s, transform .1s;
+    width: 100%;
+    letter-spacing: -0.1px;
+  }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn:not(:disabled):active { transform: scale(.98); }
+  .btn-icon { font-size: 15px; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    color: #fff;
+    box-shadow: 0 1px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.12); }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--green) 0%, var(--green2) 100%);
+    color: #fff;
+    box-shadow: 0 1px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .btn-success:not(:disabled):hover { filter: brightness(1.1); }
+
+  .btn-ghost {
+    background: var(--card2);
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:not(:disabled):hover { background: var(--card); border-color: var(--border2); color: var(--text); }
+
+  /* ── Content area ── */
   .content {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background: var(--bg);
   }
 
+  /* ── Toolbar ── */
   .toolbar {
-    padding: 16px 24px;
+    padding: 14px 24px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
+    background: var(--surface);
   }
-  .toolbar-title { font-size: 14px; font-weight: 600; flex: 1; }
+  .toolbar-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .toolbar-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .toolbar-count { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
   .badge {
-    font-size: 11px; font-weight: 600; padding: 3px 10px;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 9px;
     border-radius: 99px;
     font-family: var(--mono);
+    letter-spacing: .3px;
   }
-  .badge-blue { background: rgba(59,130,246,.15); color: var(--accent); }
-  .badge-green { background: rgba(34,197,94,.15); color: var(--green); }
-  .badge-yellow { background: rgba(245,158,11,.15); color: var(--yellow); }
-  .badge-red { background: rgba(239,68,68,.15); color: var(--red); }
+  .badge-blue   { background: rgba(79,142,247,.12);  color: #6ea8fb; }
+  .badge-green  { background: rgba(16,185,129,.12);  color: #34d399; }
+  .badge-yellow { background: rgba(245,158,11,.12);  color: #fbbf24; }
+  .badge-red    { background: rgba(244,63,94,.12);   color: #fb7185; }
 
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+  }
   .search-input {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 7px 12px;
+    border-radius: 8px;
+    padding: 7px 10px 7px 30px;
     color: var(--text);
     font-family: inherit;
     font-size: 12px;
-    width: 220px;
+    width: 240px;
     outline: none;
-    transition: border-color .15s;
+    transition: border-color .15s, background .15s;
   }
   .search-input::placeholder { color: var(--muted); }
-  .search-input:focus { border-color: var(--accent); }
+  .search-input:focus { border-color: var(--accent); background: var(--card2); }
 
+  /* ── Filter tabs ── */
+  .filter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .filter-tab {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s;
+    border: 1px solid transparent;
+    color: var(--muted);
+    background: transparent;
+    font-family: inherit;
+  }
+  .filter-tab:hover { color: var(--text2); background: var(--card2); }
+  .filter-tab.active {
+    background: var(--card2);
+    border-color: var(--border2);
+    color: var(--text);
+  }
+  .filter-tab.active.t-all   { border-color: rgba(79,142,247,.4); color: var(--accent); }
+  .filter-tab.active.t-aut   { border-color: rgba(16,185,129,.4); color: var(--green); }
+  .filter-tab.active.t-can   { border-color: rgba(244,63,94,.4);  color: var(--red); }
+  .filter-tab.active.t-con   { border-color: rgba(245,158,11,.4); color: var(--yellow); }
+
+  /* ── Table ── */
   .table-wrap {
     flex: 1;
     overflow: auto;
-    padding: 0;
   }
 
   table {
@@ -206,171 +401,339 @@
     font-size: 12px;
     white-space: nowrap;
   }
+
   thead th {
     position: sticky; top: 0; z-index: 10;
     background: var(--surface);
-    border-bottom: 2px solid var(--border);
-    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    padding: 9px 14px;
     font-size: 10px;
     font-weight: 600;
-    letter-spacing: .8px;
+    letter-spacing: .7px;
     text-transform: uppercase;
     color: var(--muted);
     text-align: left;
-    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     transition: color .15s;
+    white-space: nowrap;
   }
-  thead th:hover { color: var(--text); }
-  thead th .sort-arrow { margin-left: 4px; opacity: .4; }
-  thead th.sorted .sort-arrow { opacity: 1; color: var(--accent); }
+  thead th:hover { color: var(--text2); }
+  thead th.sorted { color: var(--accent); }
+  .sort-arrow { margin-left: 4px; opacity: .5; font-size: 9px; }
+  thead th.sorted .sort-arrow { opacity: 1; }
 
   tbody tr {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid rgba(30,36,53,.8);
     transition: background .1s;
   }
-  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody tr:hover { background: rgba(255,255,255,.025); }
+  tbody tr:nth-child(even) { background: rgba(20,24,32,.5); }
+  tbody tr:nth-child(even):hover { background: rgba(255,255,255,.025); }
 
   tbody td {
-    padding: 9px 14px;
+    padding: 8px 14px;
     color: var(--text);
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  tbody td.mono { font-family: var(--mono); font-size: 11px; color: #94a3b8; }
-
-  .sit-badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 10px; font-weight: 700;
-    padding: 2px 8px; border-radius: 99px;
-    letter-spacing: .5px;
+  td.mono {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
   }
-  .sit-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
-  .sit-aut  { background: rgba(34,197,94,.15); color: #4ade80; }
-  .sit-aut .sit-dot  { background: #4ade80; }
-  .sit-can  { background: rgba(239,68,68,.15); color: #f87171; }
-  .sit-can .sit-dot  { background: #f87171; }
-  .sit-con  { background: rgba(245,158,11,.15); color: #fbbf24; }
-  .sit-con .sit-dot  { background: #fbbf24; }
-  .sit-den  { background: rgba(100,116,139,.15); color: #94a3b8; }
-  .sit-den .sit-dot  { background: #94a3b8; }
+  td.right { text-align: right; }
 
+  /* ── Situation badge ── */
+  .sit-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 5px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .sit-dot { width: 4px; height: 4px; border-radius: 50%; flex-shrink: 0; }
+  .sit-aut  { background: rgba(16,185,129,.12);  color: #34d399; border: 1px solid rgba(16,185,129,.2); }
+  .sit-aut .sit-dot  { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .sit-can  { background: rgba(244,63,94,.12);   color: #fb7185; border: 1px solid rgba(244,63,94,.2); }
+  .sit-can .sit-dot  { background: var(--red); box-shadow: 0 0 4px var(--red); }
+  .sit-con  { background: rgba(245,158,11,.12);  color: #fbbf24; border: 1px solid rgba(245,158,11,.2); }
+  .sit-con .sit-dot  { background: var(--yellow); box-shadow: 0 0 4px var(--yellow); }
+  .sit-den  { background: rgba(71,85,105,.12);   color: #94a3b8; border: 1px solid rgba(71,85,105,.2); }
+  .sit-den .sit-dot  { background: var(--muted); }
+
+  /* ── Datas de vencimento ── */
+  .venc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(6,182,212,.1);
+    border: 1px solid rgba(6,182,212,.2);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 500;
+    color: #22d3ee;
+    font-family: var(--mono);
+    white-space: nowrap;
+    margin: 2px 2px 2px 0;
+  }
+  .venc-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    max-width: 280px;
+  }
+  .venc-count {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 2px 5px;
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    font-family: var(--mono);
+  }
+
+  /* ── Empty state ── */
   .empty-state {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    color: var(--muted);
-    padding: 60px;
+    gap: 16px;
+    padding: 80px 40px;
     text-align: center;
   }
-  .empty-state .es-icon { font-size: 48px; opacity: .3; }
-  .empty-state h3 { font-size: 16px; font-weight: 500; color: var(--text); opacity: .5; }
-  .empty-state p { font-size: 13px; max-width: 280px; line-height: 1.6; }
-
-  .toast {
-    position: fixed; bottom: 24px; right: 24px;
+  .empty-icon {
+    width: 72px; height: 72px;
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text); }
+  .empty-state p {
+    font-size: 13px;
+    color: var(--muted);
+    max-width: 280px;
+    line-height: 1.7;
+  }
+  .empty-steps {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .empty-step {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--muted);
     background: var(--card);
     border: 1px solid var(--border);
-    border-left: 3px solid var(--green);
-    border-radius: 10px;
-    padding: 12px 18px;
-    font-size: 13px;
-    box-shadow: 0 8px 32px rgba(0,0,0,.4);
-    animation: slideUp .3s ease;
-    z-index: 999;
-    max-width: 300px;
+    border-radius: 7px;
+    padding: 8px 12px;
   }
-  .toast.error { border-left-color: var(--red); }
+  .empty-step-num {
+    width: 18px; height: 18px;
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
 
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-  @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 11px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    animation: slideUp .25s ease;
+    z-index: 999;
+    max-width: 340px;
+  }
+  .toast-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+  .toast.error .toast-dot { background: var(--red); }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
-  .progress-bar {
-    height: 3px;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    border-radius: 2px;
-    transition: width .3s ease;
+  /* ── Animations ── */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:none; } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ── Bottom actions ── */
+  .sidebar-actions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
   }
-  .progress-wrap {
+
+  /* ── Resize handle visual ── */
+  .stat-mini-bar {
+    height: 3px;
     background: var(--border);
-    border-radius: 2px;
+    border-radius: 99px;
     overflow: hidden;
-    height: 3px;
+    margin-top: 8px;
   }
+  .stat-mini-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width .5s ease;
+  }
+  .c-blue  .stat-mini-fill { background: var(--accent); }
+  .c-green .stat-mini-fill { background: var(--green); }
+  .c-red   .stat-mini-fill { background: var(--red); }
+  .c-yellow .stat-mini-fill { background: var(--yellow); }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo-icon">📊</div>
-  <div>
-    <h1>NF-e Converter <span>XML → Excel</span></h1>
+  <div class="logo">
+    <div class="logo-mark">📊</div>
+    <span class="logo-text">NF-e Converter</span>
+    <span class="logo-tag">XML → Excel</span>
+  </div>
+  <div class="header-divider"></div>
+  <div class="header-hint">
+    <span class="header-dot"></span>
+    NF-e modelo 55 · NFC-e modelo 65 · Eventos de cancelamento
   </div>
 </header>
 
 <main>
   <aside>
+
     <div>
-      <div class="section-label">Arquivos XML</div>
+      <div class="section-label">Upload</div>
       <div class="dropzone" id="dropzone">
         <input type="file" id="xml-input" multiple accept=".xml">
-        <div class="dropzone-icon">📂</div>
-        <p><strong>Arraste XMLs aqui</strong><br>ou clique para selecionar</p>
-        <p style="font-size:10px; margin-top:6px;">(NF-e e eventos de cancelamento)</p>
+        <div class="dz-icon">📂</div>
+        <p class="dz-main">Arraste XMLs aqui</p>
+        <p class="dz-sub">ou clique para selecionar</p>
+        <div class="dz-types">
+          <span class="dz-type-pill">.xml NF-e</span>
+          <span style="color:var(--muted)">+</span>
+          <span class="dz-type-pill">.xml Evento</span>
+        </div>
       </div>
     </div>
 
     <div id="file-list-wrap" style="display:none">
-      <div class="section-label">Arquivos carregados</div>
+      <div class="section-label">Carregados</div>
       <div class="file-list" id="file-list"></div>
     </div>
 
     <div id="progress-section" style="display:none">
-      <div class="section-label">Processando...</div>
-      <div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div class="section-label">Processando</div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+      </div>
+      <p class="progress-label" id="progress-label">Aguarde...</p>
     </div>
 
     <div id="stats-section" style="display:none">
       <div class="section-label">Resumo</div>
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Notas</div></div>
-        <div class="stat-card"><div class="stat-val" id="st-aut" style="color:var(--green)">0</div><div class="stat-lbl">Autorizadas</div></div>
-        <div class="stat-card"><div class="stat-val" id="st-can" style="color:var(--red)">0</div><div class="stat-lbl">Canceladas</div></div>
-        <div class="stat-card"><div class="stat-val" id="st-con" style="color:var(--yellow)">0</div><div class="stat-lbl">Contingência</div></div>
+        <div class="stat-card c-blue">
+          <div class="stat-val" id="st-total">0</div>
+          <div class="stat-lbl">Notas</div>
+          <div class="stat-mini-bar"><div class="stat-mini-fill" id="bar-total" style="width:100%"></div></div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-val" id="st-aut">0</div>
+          <div class="stat-lbl">Autorizadas</div>
+          <div class="stat-mini-bar"><div class="stat-mini-fill" id="bar-aut" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card c-red">
+          <div class="stat-val" id="st-can">0</div>
+          <div class="stat-lbl">Canceladas</div>
+          <div class="stat-mini-bar"><div class="stat-mini-fill" id="bar-can" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card c-yellow">
+          <div class="stat-val" id="st-con">0</div>
+          <div class="stat-lbl">Contingência</div>
+          <div class="stat-mini-bar"><div class="stat-mini-fill" id="bar-con" style="width:0%"></div></div>
+        </div>
       </div>
     </div>
 
-    <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
+    <div class="sidebar-actions">
       <button class="btn btn-primary" id="btn-process" disabled>
-        ⚙️ Processar XMLs
+        <span class="btn-icon">⚙️</span> Processar XMLs
       </button>
       <button class="btn btn-success" id="btn-export" disabled>
-        ⬇️ Exportar Excel
+        <span class="btn-icon">⬇️</span> Exportar Excel
+      </button>
+      <button class="btn btn-ghost" id="btn-clear" style="display:none">
+        <span class="btn-icon">🗑</span> Limpar tudo
       </button>
     </div>
+
   </aside>
 
   <div class="content" id="content-area">
+
     <div class="empty-state" id="empty-state">
-      <div class="es-icon">🗂️</div>
+      <div class="empty-icon">🗂️</div>
       <h3>Nenhuma nota carregada</h3>
-      <p>Selecione um ou mais arquivos XML de NF‑e (e eventos de cancelamento) no painel ao lado.</p>
+      <p>Selecione arquivos XML de NF-e (modelo 55), NFC-e (modelo 65) ou eventos de cancelamento para começar.</p>
+      <div class="empty-steps">
+        <div class="empty-step"><span class="empty-step-num">1</span> Selecione XMLs</div>
+        <div class="empty-step"><span class="empty-step-num">2</span> Processe</div>
+        <div class="empty-step"><span class="empty-step-num">3</span> Exporte</div>
+      </div>
     </div>
 
     <div id="table-view" style="display:none; flex-direction:column; height:100%;">
       <div class="toolbar">
-        <span class="toolbar-title">Notas Fiscais</span>
-        <input type="text" class="search-input" id="search-input" placeholder="🔍  Buscar por NF, CNPJ, nome...">
+        <div class="toolbar-left">
+          <span class="toolbar-title">Notas Fiscais</span>
+          <span class="toolbar-count" id="toolbar-count">—</span>
+          <div class="filter-tabs" id="filter-tabs">
+            <button class="filter-tab t-all active" data-filter="all">Todas</button>
+            <button class="filter-tab t-aut" data-filter="autorizada">Autorizadas</button>
+            <button class="filter-tab t-can" data-filter="cancelada">Canceladas</button>
+            <button class="filter-tab t-con" data-filter="contingencia">Contingência</button>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="search-input" placeholder="NF, CNPJ, produto, chave...">
+        </div>
       </div>
       <div class="table-wrap">
         <table id="data-table">
@@ -379,6 +742,7 @@
         </table>
       </div>
     </div>
+
   </div>
 </main>
 
@@ -387,8 +751,9 @@
 let loadedFiles = [];
 let parsedRows = [];
 let eventosMap = new Map();
+let activeFilter = 'all';
 
-// ─── Column definitions (inclui nItem, cEAN, dVenc) ────────────────────────
+// ─── Column definitions ────────────────────────────────────────────────────
 const COLUMNS = [
   { key: 'situacao',      label: 'Situação',         fmt: 'situacao' },
   { key: 'nNF',           label: 'Nº NF',            fmt: 'mono' },
@@ -443,7 +808,7 @@ const COLUMNS = [
   { key: 'chNFe',         label: 'Chave NF-e',       fmt: 'mono' },
   { key: 'nProt',         label: 'Protocolo',        fmt: 'mono' },
   { key: 'infCpl',        label: 'Inf. Complementar',fmt: null },
-  { key: 'dVenc',         label: 'Vencimento',       fmt: 'dateOnly' }  // formato apenas data
+  { key: 'dVenc',         label: 'Vencimento(s)',     fmt: 'vencimento' }
 ];
 
 const PAG_LABELS = {
@@ -454,340 +819,355 @@ const PAG_LABELS = {
 };
 const IND_PAG = {'0':'À Vista','1':'A Prazo'};
 
-// ─── Utilitários ────────────────────────────────────────────────────────────
-function getTag(doc, tag, ns = 'http://www.portalfiscal.inf.br/nfe') {
-  let el = doc.getElementsByTagNameNS(ns, tag)[0];
-  if (!el) el = doc.getElementsByTagName(tag)[0];
-  return el ? el.textContent.trim() : '';
-}
-
+// ─── Helpers XML ─────────────────────────────────────────────────────────────
 function g(parent, tag, ns = 'http://www.portalfiscal.inf.br/nfe') {
+  if (!parent) return '';
   let el = parent.getElementsByTagNameNS(ns, tag)[0];
   if (!el) el = parent.getElementsByTagName(tag)[0];
   return el ? el.textContent.trim() : '';
 }
 
-// ─── Parsing de NF-e (extrai nItem, cEAN, dVenc) ───────────────────────────
+// ─── Parsing NF-e — suporte a MÚLTIPLAS duplicatas ──────────────────────────
 function parseNFe(xmlDoc, fileName) {
   const ns = 'http://www.portalfiscal.inf.br/nfe';
   let situacao = 'autorizada';
+
   const prot = xmlDoc.getElementsByTagNameNS(ns, 'infProt')[0] || xmlDoc.getElementsByTagName('infProt')[0];
   if (prot) {
-    const cStat = g(prot, 'cStat', ns);
-    const s = parseInt(cStat, 10);
-    if (s === 100 || s === 150) situacao = 'autorizada';
-    else if (s === 101 || s === 151) situacao = 'cancelada';
+    const s = parseInt(g(prot, 'cStat', ns), 10);
+    if (s === 100 || s === 150)        situacao = 'autorizada';
+    else if (s === 101 || s === 151)   situacao = 'cancelada';
     else if ([107,108,109].includes(s)) situacao = 'denegada';
-    else situacao = 'contingencia';
+    else                               situacao = 'contingencia';
   }
 
   const infNFe = xmlDoc.getElementsByTagNameNS(ns, 'infNFe')[0] || xmlDoc.getElementsByTagName('infNFe')[0];
   if (!infNFe) return null;
 
-  const ide = infNFe.getElementsByTagNameNS(ns, 'ide')[0] || infNFe.getElementsByTagName('ide')[0];
+  const ide  = infNFe.getElementsByTagNameNS(ns, 'ide')[0]  || infNFe.getElementsByTagName('ide')[0];
   const emit = infNFe.getElementsByTagNameNS(ns, 'emit')[0] || infNFe.getElementsByTagName('emit')[0];
   const dest = infNFe.getElementsByTagNameNS(ns, 'dest')[0] || infNFe.getElementsByTagName('dest')[0];
 
-  const tpAmb = g(ide, 'tpAmb', ns);
+  const tpAmb  = g(ide, 'tpAmb', ns);
   const tpEmis = g(ide, 'tpEmis', ns);
-  if (tpAmb === '2') situacao = 'homologacao';
-  if (tpEmis !== '1' && tpEmis !== '') situacao = 'contingencia';
+  if (tpAmb  === '2')                   situacao = 'homologacao';
+  if (tpEmis !== '1' && tpEmis !== '')  situacao = 'contingencia';
 
-  // Extrair data de vencimento (primeira duplicata)
-  let dVenc = '';
+  // ── Extrair TODAS as duplicatas (datas de vencimento) ─────────────────────
+  // Suporta NF-e modelo 55 e NFC-e modelo 65
+  const dVencDatas = [];
   const cobr = infNFe.getElementsByTagNameNS(ns, 'cobr')[0] || infNFe.getElementsByTagName('cobr')[0];
   if (cobr) {
-    const dup = cobr.getElementsByTagNameNS(ns, 'dup')[0] || cobr.getElementsByTagName('dup')[0];
-    if (dup) {
-      dVenc = g(dup, 'dVenc', ns);
+    const dups = cobr.getElementsByTagNameNS(ns, 'dup');
+    const dupsAlt = dups.length ? dups : cobr.getElementsByTagName('dup');
+    for (let di = 0; di < dupsAlt.length; di++) {
+      const dvDate = g(dupsAlt[di], 'dVenc', ns);
+      const dvVal  = g(dupsAlt[di], 'vDup', ns);
+      if (dvDate) {
+        dVencDatas.push({ data: dvDate, valor: dvVal });
+      }
     }
   }
 
+  // dVenc para exportação: string separada por " | "
+  const dVencStr = dVencDatas.map(d => {
+    try {
+      const dt = new Date(d.data);
+      if (!isNaN(dt)) {
+        return dt.toLocaleDateString('pt-BR') + (d.valor ? ' (R$' + parseFloat(d.valor).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ')' : '');
+      }
+    } catch {}
+    return d.data;
+  }).join(' | ');
+
+  // ── Itens ─────────────────────────────────────────────────────────────────
   const dets = infNFe.getElementsByTagNameNS(ns, 'det');
   const rows = [];
 
   for (let d = 0; d < (dets.length || 1); d++) {
     const det = dets[d];
-    let nItem = '';
-    if (det) {
-      nItem = det.getAttribute('nItem') || (d+1).toString();
-    } else {
-      nItem = '1';
-    }
+    const nItem = det ? (det.getAttribute('nItem') || (d+1).toString()) : '1';
 
-    const prod = det ? (det.getElementsByTagNameNS(ns, 'prod')[0] || det.getElementsByTagName('prod')[0]) : null;
-    const imp = det ? (det.getElementsByTagNameNS(ns, 'imposto')[0] || det.getElementsByTagName('imposto')[0]) : null;
+    const prod = det ? (det.getElementsByTagNameNS(ns,'prod')[0] || det.getElementsByTagName('prod')[0]) : null;
+    const imp  = det ? (det.getElementsByTagNameNS(ns,'imposto')[0] || det.getElementsByTagName('imposto')[0]) : null;
 
     let cstICMS='', vBCICMS='', pICMS='', vICMS='', vBCSTRet='', vICMSSTRet='';
     if (imp) {
-      const icmsNode = imp.getElementsByTagNameNS(ns, 'ICMS')[0] || imp.getElementsByTagName('ICMS')[0];
+      const icmsNode = imp.getElementsByTagNameNS(ns,'ICMS')[0] || imp.getElementsByTagName('ICMS')[0];
       if (icmsNode && icmsNode.children[0]) {
-        const icmsX = icmsNode.children[0];
-        cstICMS = g(icmsX, 'CST', ns) || g(icmsX, 'CSOSN', ns);
-        vBCICMS = g(icmsX, 'vBC', ns);
-        pICMS = g(icmsX, 'pICMS', ns);
-        vICMS = g(icmsX, 'vICMS', ns);
-        vBCSTRet = g(icmsX, 'vBCSTRet', ns);
-        vICMSSTRet = g(icmsX, 'vICMSSTRet', ns);
+        const x = icmsNode.children[0];
+        cstICMS = g(x,'CST',ns) || g(x,'CSOSN',ns);
+        vBCICMS = g(x,'vBC',ns); pICMS = g(x,'pICMS',ns); vICMS = g(x,'vICMS',ns);
+        vBCSTRet = g(x,'vBCSTRet',ns); vICMSSTRet = g(x,'vICMSSTRet',ns);
       }
     }
 
     let cstPIS='', vPIS='';
     if (imp) {
-      const pisNode = imp.getElementsByTagNameNS(ns, 'PIS')[0] || imp.getElementsByTagName('PIS')[0];
+      const pisNode = imp.getElementsByTagNameNS(ns,'PIS')[0] || imp.getElementsByTagName('PIS')[0];
       if (pisNode && pisNode.children[0]) {
-        const pisX = pisNode.children[0];
-        cstPIS = g(pisX, 'CST', ns);
-        vPIS = g(pisX, 'vPIS', ns);
+        const x = pisNode.children[0];
+        cstPIS = g(x,'CST',ns); vPIS = g(x,'vPIS',ns);
       }
     }
 
     let cstCOFINS='', vCOFINS='';
     if (imp) {
-      const cofNode = imp.getElementsByTagNameNS(ns, 'COFINS')[0] || imp.getElementsByTagName('COFINS')[0];
+      const cofNode = imp.getElementsByTagNameNS(ns,'COFINS')[0] || imp.getElementsByTagName('COFINS')[0];
       if (cofNode && cofNode.children[0]) {
-        const cofX = cofNode.children[0];
-        cstCOFINS = g(cofX, 'CST', ns);
-        vCOFINS = g(cofX, 'vCOFINS', ns);
+        const x = cofNode.children[0];
+        cstCOFINS = g(x,'CST',ns); vCOFINS = g(x,'vCOFINS',ns);
       }
     }
 
     let cClassTrib='', cstIBSCBS='', vBCIBSCBS='', pIBSUF='', vIBSUF='', pIBSMun='', vIBSMun='', pCBS='', vCBS='';
     if (imp) {
-      const ibsNode = imp.getElementsByTagNameNS(ns, 'IBSCBS')[0] || imp.getElementsByTagName('IBSCBS')[0];
+      const ibsNode = imp.getElementsByTagNameNS(ns,'IBSCBS')[0] || imp.getElementsByTagName('IBSCBS')[0];
       if (ibsNode) {
-        cstIBSCBS = g(ibsNode, 'CST', ns);
-        cClassTrib = g(ibsNode, 'cClassTrib', ns);
-        const gIBS = ibsNode.getElementsByTagNameNS(ns, 'gIBSCBS')[0] || ibsNode.getElementsByTagName('gIBSCBS')[0];
+        cstIBSCBS = g(ibsNode,'CST',ns); cClassTrib = g(ibsNode,'cClassTrib',ns);
+        const gIBS = ibsNode.getElementsByTagNameNS(ns,'gIBSCBS')[0] || ibsNode.getElementsByTagName('gIBSCBS')[0];
         if (gIBS) {
-          vBCIBSCBS = g(gIBS, 'vBC', ns);
-          pIBSUF = g(gIBS, 'pIBSUF', ns);
-          vIBSUF = g(gIBS, 'vIBSUF', ns);
-          pIBSMun = g(gIBS, 'pIBSMun', ns);
-          vIBSMun = g(gIBS, 'vIBSMun', ns);
-          pCBS = g(gIBS, 'pCBS', ns);
-          vCBS = g(gIBS, 'vCBS', ns);
+          vBCIBSCBS=g(gIBS,'vBC',ns); pIBSUF=g(gIBS,'pIBSUF',ns); vIBSUF=g(gIBS,'vIBSUF',ns);
+          pIBSMun=g(gIBS,'pIBSMun',ns); vIBSMun=g(gIBS,'vIBSMun',ns); pCBS=g(gIBS,'pCBS',ns); vCBS=g(gIBS,'vCBS',ns);
         }
       }
     }
 
-    const detPag = infNFe.getElementsByTagNameNS(ns, 'detPag')[0] || infNFe.getElementsByTagName('detPag')[0];
-    const tPagCode = detPag ? g(detPag, 'tPag', ns) : '';
-    const xPag = detPag ? (g(detPag, 'xPag', ns) || PAG_LABELS[tPagCode] || tPagCode) : '';
-    const vPag = detPag ? g(detPag, 'vPag', ns) : '';
-    const indPag = detPag ? g(detPag, 'indPag', ns) : '';
+    const detPag   = infNFe.getElementsByTagNameNS(ns,'detPag')[0] || infNFe.getElementsByTagName('detPag')[0];
+    const tPagCode = detPag ? g(detPag,'tPag',ns) : '';
+    const xPag     = detPag ? (g(detPag,'xPag',ns) || PAG_LABELS[tPagCode] || tPagCode) : '';
+    const vPag     = detPag ? g(detPag,'vPag',ns) : '';
+    const indPag   = detPag ? g(detPag,'indPag',ns) : '';
+    const totNode  = infNFe.getElementsByTagNameNS(ns,'total')[0] || infNFe.getElementsByTagName('total')[0];
 
-    const totNode = infNFe.getElementsByTagNameNS(ns, 'total')[0] || infNFe.getElementsByTagName('total')[0];
-
-    const row = {
+    rows.push({
       situacao,
-      nNF: g(ide, 'nNF', ns),
-      serie: g(ide, 'serie', ns),
-      dhEmi: g(ide, 'dhEmi', ns),
-      natOp: g(ide, 'natOp', ns),
-      emitNome: g(emit, 'xNome', ns),
-      emitCNPJ: g(emit, 'CNPJ', ns),
-      emitMun: emit ? g(emit.getElementsByTagNameNS(ns, 'enderEmit')[0] || emit, 'xMun', ns) : '',
-      emitUF: emit ? g(emit.getElementsByTagNameNS(ns, 'enderEmit')[0] || emit, 'UF', ns) : '',
-      destNome: dest ? g(dest, 'xNome', ns) : '',
-      destCNPJCPF: dest ? (g(dest, 'CNPJ', ns) || g(dest, 'CPF', ns)) : '',
-      destMun: dest ? g(dest.getElementsByTagNameNS(ns, 'enderDest')[0] || dest, 'xMun', ns) : '',
-      destUF: dest ? g(dest.getElementsByTagNameNS(ns, 'enderDest')[0] || dest, 'UF', ns) : '',
-      nItem: nItem,
-      cProd: prod ? g(prod, 'cProd', ns) : '',
-      cEAN: prod ? g(prod, 'cEAN', ns) : '',
-      xProd: prod ? g(prod, 'xProd', ns) : '',
-      NCM: prod ? g(prod, 'NCM', ns) : '',
-      CFOP: prod ? g(prod, 'CFOP', ns) : '',
-      qCom: prod ? g(prod, 'qCom', ns) : '',
-      uCom: prod ? g(prod, 'uCom', ns) : '',
-      vUnCom: prod ? g(prod, 'vUnCom', ns) : '',
-      vProd: prod ? g(prod, 'vProd', ns) : '',
-      vDesc: prod ? g(prod, 'vDesc', ns) : '',
-      vItem: det ? g(det, 'vItem', ns) : '',
+      nNF: g(ide,'nNF',ns), serie: g(ide,'serie',ns), dhEmi: g(ide,'dhEmi',ns), natOp: g(ide,'natOp',ns),
+      emitNome: g(emit,'xNome',ns), emitCNPJ: g(emit,'CNPJ',ns),
+      emitMun: emit ? g(emit.getElementsByTagNameNS(ns,'enderEmit')[0]||emit,'xMun',ns) : '',
+      emitUF:  emit ? g(emit.getElementsByTagNameNS(ns,'enderEmit')[0]||emit,'UF',ns)  : '',
+      destNome: dest ? g(dest,'xNome',ns) : '',
+      destCNPJCPF: dest ? (g(dest,'CNPJ',ns)||g(dest,'CPF',ns)) : '',
+      destMun: dest ? g(dest.getElementsByTagNameNS(ns,'enderDest')[0]||dest,'xMun',ns) : '',
+      destUF:  dest ? g(dest.getElementsByTagNameNS(ns,'enderDest')[0]||dest,'UF',ns)  : '',
+      nItem,
+      cProd: prod?g(prod,'cProd',ns):'', cEAN: prod?g(prod,'cEAN',ns):'',
+      xProd: prod?g(prod,'xProd',ns):'', NCM:  prod?g(prod,'NCM',ns):'',
+      CFOP:  prod?g(prod,'CFOP',ns):'',  qCom: prod?g(prod,'qCom',ns):'',
+      uCom:  prod?g(prod,'uCom',ns):'',  vUnCom: prod?g(prod,'vUnCom',ns):'',
+      vProd: prod?g(prod,'vProd',ns):'', vDesc:  prod?g(prod,'vDesc',ns):'',
+      vItem: det?g(det,'vItem',ns):'',
       cstICMS, vBCICMS, pICMS, vICMS, vBCSTRet, vICMSSTRet,
-      cstPIS, vPIS,
-      cstCOFINS, vCOFINS,
+      cstPIS, vPIS, cstCOFINS, vCOFINS,
       cClassTrib, cstIBSCBS, vBCIBSCBS, pIBSUF, vIBSUF, pIBSMun, vIBSMun, pCBS, vCBS,
-      vNF: totNode ? g(totNode, 'vNF', ns) : '',
-      vNFTot: totNode ? g(totNode, 'vNFTot', ns) : '',
-      tPag: PAG_LABELS[tPagCode] || tPagCode,
-      xPag,
-      vPag,
-      indPag: IND_PAG[indPag] || indPag,
-      chNFe: prot ? g(prot, 'chNFe', ns) : '',
-      nProt: prot ? g(prot, 'nProt', ns) : '',
-      infCpl: g(infNFe.getElementsByTagNameNS(ns, 'infAdic')[0] || infNFe, 'infCpl', ns),
-      dVenc: dVenc,
+      vNF:    totNode?g(totNode,'vNF',ns):'',
+      vNFTot: totNode?g(totNode,'vNFTot',ns):'',
+      tPag: PAG_LABELS[tPagCode]||tPagCode, xPag, vPag,
+      indPag: IND_PAG[indPag]||indPag,
+      chNFe: prot?g(prot,'chNFe',ns):'', nProt: prot?g(prot,'nProt',ns):'',
+      infCpl: g(infNFe.getElementsByTagNameNS(ns,'infAdic')[0]||infNFe,'infCpl',ns),
+      dVenc: dVencStr,
+      _dVencArray: dVencDatas,   // array interno para renderização visual
       _file: fileName,
-    };
-    rows.push(row);
+    });
   }
   return rows;
 }
 
-// ─── Parsing de evento de cancelamento (inalterado) ─────────────────────────
+// ─── Parsing evento de cancelamento ─────────────────────────────────────────
 function parseEventoCancelamento(xmlDoc) {
-  const evento = xmlDoc.getElementsByTagNameNS('http://www.portalfiscal.inf.br/nfe', 'evento')[0]
-             || xmlDoc.getElementsByTagName('evento')[0];
+  const ns = 'http://www.portalfiscal.inf.br/nfe';
+  const evento = xmlDoc.getElementsByTagNameNS(ns,'evento')[0] || xmlDoc.getElementsByTagName('evento')[0];
   if (!evento) return null;
-
-  const infEvento = evento.getElementsByTagNameNS('http://www.portalfiscal.inf.br/nfe', 'infEvento')[0]
-                 || evento.getElementsByTagName('infEvento')[0];
+  const infEvento = evento.getElementsByTagNameNS(ns,'infEvento')[0] || evento.getElementsByTagName('infEvento')[0];
   if (!infEvento) return null;
-
-  const tpEvento = g(infEvento, 'tpEvento');
-  if (tpEvento !== '110111') return null;
-
-  const chNFe = g(infEvento, 'chNFe');
+  if (g(infEvento,'tpEvento',ns) !== '110111') return null;
+  const chNFe = g(infEvento,'chNFe',ns);
   if (!chNFe) return null;
-
-  const retEvento = xmlDoc.getElementsByTagNameNS('http://www.portalfiscal.inf.br/nfe', 'retEvento')[0]
-                 || xmlDoc.getElementsByTagName('retEvento')[0];
-  let registrado = false;
-  let nProtEvento = '';
-  if (retEvento) {
-    const cStat = g(retEvento, 'cStat');
-    if (cStat === '135') {
-      registrado = true;
-      nProtEvento = g(retEvento, 'nProt');
-    }
-  }
-
-  if (!registrado) return null;
-  return { chNFe, tipo: 'cancelamento', nProt: nProtEvento };
+  const retEvento = xmlDoc.getElementsByTagNameNS(ns,'retEvento')[0] || xmlDoc.getElementsByTagName('retEvento')[0];
+  if (!retEvento) return null;
+  if (g(retEvento,'cStat',ns) !== '135') return null;
+  return { chNFe, tipo: 'cancelamento', nProt: g(retEvento,'nProt',ns) };
 }
 
-// ─── Aplicar eventos às NF-es carregadas ────────────────────────────────────
+// ─── Aplicar eventos ─────────────────────────────────────────────────────────
 function aplicarEventos(rows, eventosMap) {
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    const chave = row.chNFe;
-    if (eventosMap.has(chave)) {
-      const ev = eventosMap.get(chave);
-      if (ev.tipo === 'cancelamento') {
-        row.situacao = 'cancelada';
-        if (ev.nProt) row.nProt = ev.nProt;
-      }
+  for (const row of rows) {
+    const ev = eventosMap.get(row.chNFe);
+    if (ev && ev.tipo === 'cancelamento') {
+      row.situacao = 'cancelada';
+      if (ev.nProt) row.nProt = ev.nProt;
     }
   }
   return rows;
 }
 
-// ─── Formatação de datas (com suporte a apenas data para dVenc) ─────────────
-function fmtDate(str, onlyDate = false) {
+// ─── Formatação ──────────────────────────────────────────────────────────────
+function fmtDate(str) {
   if (!str) return '';
   try {
     const d = new Date(str);
     if (isNaN(d.getTime())) return str;
-    if (onlyDate) {
-      return d.toLocaleDateString('pt-BR');
-    } else {
-      return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-    }
+    return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  } catch { return str; }
+}
+
+function fmtDateOnly(str) {
+  if (!str) return '';
+  try {
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return d.toLocaleDateString('pt-BR');
   } catch { return str; }
 }
 
 function fmtMoney(v) {
   if (v === '' || v == null) return '';
   const n = parseFloat(v);
-  if (isNaN(n)) return v;
-  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return isNaN(n) ? v : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function situacaoBadge(s) {
   const map = {
-    autorizada:  ['sit-aut', 'Autorizada'],
-    cancelada:   ['sit-can', 'Cancelada'],
-    contingencia:['sit-con', 'Contingência'],
-    denegada:    ['sit-den', 'Denegada'],
-    homologacao: ['sit-den', 'Homologação'],
+    autorizada:   ['sit-aut', 'Autorizada'],
+    cancelada:    ['sit-can', 'Cancelada'],
+    contingencia: ['sit-con', 'Contingência'],
+    denegada:     ['sit-den', 'Denegada'],
+    homologacao:  ['sit-den', 'Homologação'],
   };
   const [cls, lbl] = map[s] || ['sit-den', s];
   return `<span class="sit-badge ${cls}"><span class="sit-dot"></span>${lbl}</span>`;
 }
 
-function cellContent(col, val) {
-  if (col.fmt === 'situacao') return situacaoBadge(val);
-  if (col.fmt === 'money')    return fmtMoney(val);
-  if (col.fmt === 'date')     return fmtDate(val, false);
-  if (col.fmt === 'dateOnly') return fmtDate(val, true);   // apenas data
-  if (col.fmt === 'indpag')   return val;
-  return val || '';
+function vencimentoCell(row) {
+  const arr = row._dVencArray || [];
+  if (!arr.length) {
+    // fallback para campo dVenc legacy (string)
+    if (row.dVenc) {
+      return `<div class="venc-container"><span class="venc-pill">${row.dVenc}</span></div>`;
+    }
+    return '<span style="color:var(--muted);font-size:11px;">—</span>';
+  }
+  const pills = arr.map(d => {
+    const dt = fmtDateOnly(d.data);
+    const vl = d.valor ? ` · R$${fmtMoney(d.valor)}` : '';
+    return `<span class="venc-pill" title="${d.data}${vl}">${dt}</span>`;
+  });
+  const html = `<div class="venc-container">${pills.join('')}`;
+  if (arr.length > 1) {
+    return html + `<span class="venc-count">${arr.length}x</span></div>`;
+  }
+  return html + `</div>`;
 }
 
+function cellContent(col, val, row) {
+  if (col.fmt === 'situacao')   return situacaoBadge(val);
+  if (col.fmt === 'money')      return `<span style="color:var(--text2)">${fmtMoney(val)}</span>`;
+  if (col.fmt === 'date')       return fmtDate(val);
+  if (col.fmt === 'vencimento') return vencimentoCell(row);
+  if (col.fmt === 'indpag')     return val;
+  return val || '<span style="color:var(--muted)">—</span>';
+}
+
+// ─── Sort ────────────────────────────────────────────────────────────────────
 let sortState = { col: null, asc: true };
 
 function renderTable(rows) {
   const thead = document.getElementById('table-head');
   const tbody = document.getElementById('table-body');
-  thead.innerHTML = '<tr>' + COLUMNS.map((c, i) => `
-    <th data-col="${i}" class="${sortState.col===i?'sorted':''}">
-      ${c.label}<span class="sort-arrow">${sortState.col===i ? (sortState.asc?'▲':'▼') : '⇅'}</span>
-    </th>`).join('') + '</tr>';
+
+  thead.innerHTML = '<tr>' + COLUMNS.map((c, i) => {
+    const sorted = sortState.col === i;
+    return `<th data-col="${i}" class="${sorted ? 'sorted' : ''}">
+      ${c.label}<span class="sort-arrow">${sorted ? (sortState.asc ? '▲' : '▼') : '⇅'}</span>
+    </th>`;
+  }).join('') + '</tr>';
+
   thead.querySelectorAll('th').forEach(th => {
     th.addEventListener('click', () => {
       const ci = parseInt(th.dataset.col);
-      if (sortState.col === ci) sortState.asc = !sortState.asc;
-      else { sortState.col = ci; sortState.asc = true; }
+      sortState.col === ci ? (sortState.asc = !sortState.asc) : (sortState.col = ci, sortState.asc = true);
       const key = COLUMNS[ci].key;
       rows.sort((a, b) => {
-        const av = a[key]||'', bv = b[key]||'';
-        return sortState.asc ? av.localeCompare(bv, 'pt-BR') : bv.localeCompare(av, 'pt-BR');
+        const av = a[key] || '', bv = b[key] || '';
+        return sortState.asc ? av.toString().localeCompare(bv.toString(), 'pt-BR') : bv.toString().localeCompare(av.toString(), 'pt-BR');
       });
       renderTable(rows);
     });
   });
+
   tbody.innerHTML = rows.map(row =>
     '<tr>' + COLUMNS.map(c => {
       const val = row[c.key] ?? '';
-      const mono = (c.fmt==='mono') ? ' class="mono"' : '';
-      return `<td${mono} title="${String(val).replace(/"/g,'&quot;')}">${cellContent(c, val)}</td>`;
+      const cls = c.fmt === 'mono' ? ' class="mono"' : c.fmt === 'money' ? ' class="right"' : '';
+      const title = c.fmt === 'vencimento' ? '' : ` title="${String(val).replace(/"/g,'&quot;')}"`;
+      return `<td${cls}${title}>${cellContent(c, val, row)}</td>`;
     }).join('') + '</tr>'
   ).join('');
+
+  document.getElementById('toolbar-count').textContent = `${rows.length} linha${rows.length !== 1 ? 's' : ''}`;
 }
 
-// ⭐ Contagem de notas distintas
+// ─── Stats ───────────────────────────────────────────────────────────────────
 function updateStats(rows) {
   const notasMap = new Map();
   for (const row of rows) {
-    let key = row.chNFe;
-    if (!key) key = `${row.emitCNPJ}|${row.nNF}|${row.serie}`;
-    if (!notasMap.has(key)) {
-      notasMap.set(key, row.situacao);
-    }
+    const key = row.chNFe || `${row.emitCNPJ}|${row.nNF}|${row.serie}`;
+    if (!notasMap.has(key)) notasMap.set(key, row.situacao);
   }
-  let total = notasMap.size;
-  let aut = 0, can = 0, con = 0;
+  let total = notasMap.size, aut = 0, can = 0, con = 0;
   for (const sit of notasMap.values()) {
-    if (sit === 'autorizada') aut++;
+    if (sit === 'autorizada')   aut++;
     else if (sit === 'cancelada') can++;
     else if (sit === 'contingencia') con++;
   }
   document.getElementById('st-total').textContent = total;
-  document.getElementById('st-aut').textContent = aut;
-  document.getElementById('st-can').textContent = can;
-  document.getElementById('st-con').textContent = con;
+  document.getElementById('st-aut').textContent   = aut;
+  document.getElementById('st-can').textContent   = can;
+  document.getElementById('st-con').textContent   = con;
+
+  // mini bars
+  const pct = v => total > 0 ? Math.round((v / total) * 100) + '%' : '0%';
+  document.getElementById('bar-total').style.width = '100%';
+  document.getElementById('bar-aut').style.width   = pct(aut);
+  document.getElementById('bar-can').style.width   = pct(can);
+  document.getElementById('bar-con').style.width   = pct(con);
 }
 
-// Filtro de busca
-document.getElementById('search-input').addEventListener('input', function() {
-  const q = this.value.toLowerCase();
-  const filtered = parsedRows.filter(r =>
-    !q ||
-    (r.nNF||'').includes(q) ||
-    (r.emitNome||'').toLowerCase().includes(q) ||
-    (r.destNome||'').toLowerCase().includes(q) ||
-    (r.emitCNPJ||'').includes(q) ||
-    (r.destCNPJCPF||'').includes(q) ||
-    (r.chNFe||'').includes(q) ||
-    (r.xProd||'').toLowerCase().includes(q) ||
-    (r.CFOP||'').includes(q)
-  );
-  renderTable(filtered);
+// ─── Filtros ─────────────────────────────────────────────────────────────────
+function getFilteredRows() {
+  let rows = parsedRows;
+  if (activeFilter !== 'all') {
+    rows = rows.filter(r => r.situacao === activeFilter);
+  }
+  const q = document.getElementById('search-input').value.toLowerCase();
+  if (q) {
+    rows = rows.filter(r =>
+      (r.nNF||'').includes(q) ||
+      (r.emitNome||'').toLowerCase().includes(q) ||
+      (r.destNome||'').toLowerCase().includes(q) ||
+      (r.emitCNPJ||'').includes(q) ||
+      (r.destCNPJCPF||'').includes(q) ||
+      (r.chNFe||'').includes(q) ||
+      (r.xProd||'').toLowerCase().includes(q) ||
+      (r.CFOP||'').includes(q)
+    );
+  }
+  return rows;
+}
+
+document.getElementById('search-input').addEventListener('input', () => renderTable(getFilteredRows()));
+
+document.getElementById('filter-tabs').addEventListener('click', e => {
+  const tab = e.target.closest('.filter-tab');
+  if (!tab) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  activeFilter = tab.dataset.filter;
+  renderTable(getFilteredRows());
 });
 
-// ─── Manipulação de arquivos ────────────────────────────────────────────────
+// ─── Arquivos ────────────────────────────────────────────────────────────────
 function addFiles(newFiles) {
   const existing = new Set(loadedFiles.map(f => f.name + f.size));
   Array.from(newFiles).forEach(f => {
@@ -800,11 +1180,11 @@ function addFiles(newFiles) {
 function renderFileList() {
   const wrap = document.getElementById('file-list-wrap');
   const list = document.getElementById('file-list');
-  if (!loadedFiles.length) { wrap.style.display='none'; return; }
-  wrap.style.display='block';
-  list.innerHTML = loadedFiles.map((f,i) => `
+  if (!loadedFiles.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  list.innerHTML = loadedFiles.map((f, i) => `
     <div class="file-item">
-      <span class="fi-icon">📄</span>
+      <span class="fi-dot"></span>
       <span class="fi-name" title="${f.name}">${f.name}</span>
       <span class="fi-remove" data-idx="${i}">×</span>
     </div>
@@ -821,27 +1201,40 @@ function renderFileList() {
 const dz = document.getElementById('dropzone');
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-dz.addEventListener('drop', e => {
-  e.preventDefault(); dz.classList.remove('drag-over');
-  addFiles(e.dataTransfer.files);
-});
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); addFiles(e.dataTransfer.files); });
 document.getElementById('xml-input').addEventListener('change', e => addFiles(e.target.files));
 
-// ─── Processamento principal ────────────────────────────────────────────────
+// ─── Limpar ───────────────────────────────────────────────────────────────────
+document.getElementById('btn-clear').addEventListener('click', () => {
+  loadedFiles = []; parsedRows = []; eventosMap.clear(); activeFilter = 'all';
+  renderFileList();
+  document.getElementById('btn-process').disabled = true;
+  document.getElementById('btn-export').disabled  = true;
+  document.getElementById('btn-clear').style.display = 'none';
+  document.getElementById('stats-section').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('table-view').style.display   = 'none';
+  document.getElementById('search-input').value = '';
+  document.querySelectorAll('.filter-tab').forEach((t,i) => { t.classList.toggle('active', i===0); });
+});
+
+// ─── Processar ────────────────────────────────────────────────────────────────
 document.getElementById('btn-process').addEventListener('click', async () => {
   if (!loadedFiles.length) return;
-  parsedRows = [];
-  eventosMap.clear();
-  const progSec = document.getElementById('progress-section');
-  const progBar = document.getElementById('progress-bar');
+  parsedRows = []; eventosMap.clear();
+
+  const progSec   = document.getElementById('progress-section');
+  const progBar   = document.getElementById('progress-bar');
+  const progLabel = document.getElementById('progress-label');
   progSec.style.display = 'block';
 
   for (let i = 0; i < loadedFiles.length; i++) {
     const pct = Math.round((i / loadedFiles.length) * 100);
     progBar.style.width = pct + '%';
+    progLabel.textContent = `${i+1} / ${loadedFiles.length} arquivos`;
+
     const xmlText = await loadedFiles[i].text();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xmlText, 'text/xml');
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
 
     const evento = parseEventoCancelamento(doc);
     if (evento) {
@@ -852,62 +1245,55 @@ document.getElementById('btn-process').addEventListener('click', async () => {
     const rows = parseNFe(doc, loadedFiles[i].name);
     if (rows) parsedRows.push(...rows);
   }
+
   progBar.style.width = '100%';
-  setTimeout(() => { progSec.style.display='none'; }, 600);
+  setTimeout(() => { progSec.style.display = 'none'; }, 700);
 
   if (!parsedRows.length && eventosMap.size === 0) {
-    showToast('Nenhum dado válido encontrado nos XMLs.', true);
-    return;
+    showToast('Nenhum dado válido encontrado nos XMLs.', true); return;
   }
-
-  if (eventosMap.size > 0) {
-    parsedRows = aplicarEventos(parsedRows, eventosMap);
-  }
-
+  if (eventosMap.size > 0) parsedRows = aplicarEventos(parsedRows, eventosMap);
   if (!parsedRows.length) {
-    showToast('Nenhuma NF-e encontrada (apenas eventos sem a nota correspondente).', true);
-    return;
+    showToast('Nenhuma NF-e encontrada (apenas eventos sem a nota correspondente).', true); return;
   }
 
   updateStats(parsedRows);
   document.getElementById('stats-section').style.display = 'block';
-  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('empty-state').style.display   = 'none';
   const tv = document.getElementById('table-view');
   tv.style.display = 'flex';
-  renderTable(parsedRows);
+  renderTable(getFilteredRows());
   document.getElementById('btn-export').disabled = false;
-  showToast(`✅ ${parsedRows.length} linha(s) processada(s) e eventos aplicados.`);
+  document.getElementById('btn-clear').style.display = 'flex';
+  showToast(`✅ ${parsedRows.length} linha(s) processada(s).`);
 });
 
-// ─── Exportação Excel (com ajuste para data de vencimento sem hora) ─────────
+// ─── Exportar Excel ───────────────────────────────────────────────────────────
 document.getElementById('btn-export').addEventListener('click', () => {
   if (!parsedRows.length) return;
+
   const headers = COLUMNS.map(c => c.label);
   const data = parsedRows.map(row =>
     COLUMNS.map(c => {
       let v = row[c.key] ?? '';
-      if (c.fmt === 'money') {
-        const n = parseFloat(v);
-        return isNaN(n) ? v : n;
-      }
+      if (c.fmt === 'money') { const n = parseFloat(v); return isNaN(n) ? v : n; }
       if (c.fmt === 'date' && v) {
         try { return new Date(v).toLocaleString('pt-BR'); } catch { return v; }
       }
-      if (c.fmt === 'dateOnly' && v) {   // Vencimento: só data
-        try {
-          const d = new Date(v);
-          if (!isNaN(d.getTime())) return d.toLocaleDateString('pt-BR');
-        } catch {}
-        return v;
+      if (c.fmt === 'vencimento') {
+        // Para Excel: exporta datas separadas por " | " com valores
+        return row.dVenc || '';
       }
       return v;
     })
   );
+
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
   ws['!cols'] = COLUMNS.map(c => {
     const lens = [c.label.length, ...parsedRows.map(r => String(r[c.key]||'').length)];
-    return { wch: Math.min(Math.max(...lens) + 2, 40) };
+    return { wch: Math.min(Math.max(...lens) + 2, 50) };
   });
+
   COLUMNS.forEach((_, ci) => {
     const addr = XLSX.utils.encode_cell({r:0, c:ci});
     if (!ws[addr]) return;
@@ -918,46 +1304,60 @@ document.getElementById('btn-export').addEventListener('click', () => {
       border: { bottom: { style: 'thin', color: { rgb: '3b82f6' } } }
     };
   });
+
   parsedRows.forEach((_, ri) => {
     const even = ri % 2 === 0;
     COLUMNS.forEach((c, ci) => {
-      const addr = XLSX.utils.encode_cell({r: ri + 1, c: ci});
+      const addr = XLSX.utils.encode_cell({r: ri+1, c: ci});
       if (!ws[addr]) return;
       const base = {
         fill: { fgColor: { rgb: even ? 'f8fafc' : 'eef2f7' }, patternType: 'solid' },
         alignment: { vertical: 'center' }
       };
-      if (c.fmt === 'money') {
-        base.numFmt = '#,##0.00';
-        base.alignment.horizontal = 'right';
-      }
-      if (c.fmt === 'mono') base.font = { name: 'Courier New', sz: 9 };
+      if (c.fmt === 'money')      { base.numFmt = '#,##0.00'; base.alignment.horizontal = 'right'; }
+      if (c.fmt === 'mono')       { base.font = { name: 'Courier New', sz: 9 }; }
+      if (c.fmt === 'vencimento') { base.alignment.wrapText = true; }
       ws[addr].s = base;
     });
   });
+
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'NF-e');
-  const nfs = new Set(parsedRows.map(r => r.chNFe || r.nNF));
-  const counts = parsedRows.reduce((a, r) => { a[r.situacao]=(a[r.situacao]||0)+1; return a; }, {});
+
+  const nfs    = new Set(parsedRows.map(r => r.chNFe || r.nNF));
+  const counts = parsedRows.reduce((a,r) => { a[r.situacao]=(a[r.situacao]||0)+1; return a; }, {});
+
+  // Resumo de duplicatas
+  const comDuplicate = parsedRows.filter(r => r._dVencArray && r._dVencArray.length > 0);
+  const totalDups    = parsedRows.reduce((sum, r) => sum + (r._dVencArray ? r._dVencArray.length : 0), 0);
+
   const sumData = [
-    ['Resumo da Exportação'],[],['Total de Notas Distintas', nfs.size],
-    ['Total de Linhas (itens)', parsedRows.length],['Autorizadas', counts['autorizada']||0],
-    ['Canceladas', counts['cancelada']||0],['Contingência', counts['contingencia']||0],
-    ['Denegadas', counts['denegada']||0],[],['Data de Exportação', new Date().toLocaleString('pt-BR')],
+    ['Resumo da Exportação'], [],
+    ['Total de Notas Distintas', nfs.size],
+    ['Total de Linhas (itens)', parsedRows.length],
+    ['Autorizadas', counts['autorizada']||0],
+    ['Canceladas', counts['cancelada']||0],
+    ['Contingência', counts['contingencia']||0],
+    ['Denegadas', counts['denegada']||0], [],
+    ['Itens com Duplicatas', comDuplicate.length],
+    ['Total de Parcelas/Vencimentos', totalDups], [],
+    ['Data de Exportação', new Date().toLocaleString('pt-BR')],
     ['Gerado por', 'NF-e Converter'],
   ];
   const ws2 = XLSX.utils.aoa_to_sheet(sumData);
-  ws2['!cols'] = [{wch:30},{wch:20}];
+  ws2['!cols'] = [{wch:35},{wch:25}];
   XLSX.utils.book_append_sheet(wb, ws2, 'Resumo');
+
   const today = new Date().toISOString().slice(0,10);
   XLSX.writeFile(wb, `NF-e_Export_${today}.xlsx`);
   showToast('📥 Excel gerado com sucesso!');
 });
 
-function showToast(msg, error=false) {
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg, error = false) {
   const t = document.createElement('div');
-  t.className = 'toast' + (error?' error':'');
-  t.textContent = msg;
+  t.className = 'toast' + (error ? ' error' : '');
+  t.innerHTML = `<span class="toast-dot"></span> ${msg}`;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3500);
 }
