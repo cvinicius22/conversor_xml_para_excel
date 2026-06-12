@@ -388,7 +388,7 @@ let loadedFiles = [];          // lista de objetos File
 let parsedRows = [];           // todas as linhas (itens) das NF-es
 let eventosMap = new Map();    // chave -> { tipo, status, nProt?, xJust? }
 
-// ─── Column definitions ─────────────────────────────────────────────────────
+// ─── Column definitions (ADICIONADAS: nItem, cEAN, dVenc) ──────────────────
 const COLUMNS = [
   { key: 'situacao',      label: 'Situação',         fmt: 'situacao' },
   { key: 'nNF',           label: 'Nº NF',            fmt: 'mono' },
@@ -403,7 +403,9 @@ const COLUMNS = [
   { key: 'destCNPJCPF',   label: 'CNPJ/CPF Dest.',   fmt: 'mono' },
   { key: 'destMun',       label: 'Cidade Dest.',     fmt: null },
   { key: 'destUF',        label: 'UF Dest.',         fmt: null },
+  { key: 'nItem',         label: 'Nº Item',          fmt: 'mono' },      // NOVO
   { key: 'cProd',         label: 'Cód. Produto',     fmt: 'mono' },
+  { key: 'cEAN',          label: 'Cód. Barras',      fmt: 'mono' },      // NOVO
   { key: 'xProd',         label: 'Produto',          fmt: null },
   { key: 'NCM',           label: 'NCM',              fmt: 'mono' },
   { key: 'CFOP',          label: 'CFOP',             fmt: 'mono' },
@@ -430,8 +432,8 @@ const COLUMNS = [
   { key: 'vIBSUF',        label: 'Vl. IBS-UF',       fmt: 'money' },
   { key: 'pIBSMun',       label: 'Alíq. IBS-Mun %',  fmt: null },
   { key: 'vIBSMun',       label: 'Vl. IBS-Mun',      fmt: 'money' },
-  { key: 'pCBS',          label: 'Alíq. CBS %',       fmt: null },
-  { key: 'vCBS',          label: 'Vl. CBS',           fmt: 'money' },
+  { key: 'pCBS',          label: 'Alíq. CBS %',      fmt: null },
+  { key: 'vCBS',          label: 'Vl. CBS',          fmt: 'money' },
   { key: 'vNF',           label: 'Vl. NF',           fmt: 'money' },
   { key: 'vNFTot',        label: 'Vl. Total',        fmt: 'money' },
   { key: 'tPag',          label: 'Tipo Pgto.',       fmt: null },
@@ -441,6 +443,7 @@ const COLUMNS = [
   { key: 'chNFe',         label: 'Chave NF-e',       fmt: 'mono' },
   { key: 'nProt',         label: 'Protocolo',        fmt: 'mono' },
   { key: 'infCpl',        label: 'Inf. Complementar',fmt: null },
+  { key: 'dVenc',         label: 'Vencimento',       fmt: 'date' }       // NOVO
 ];
 
 const PAG_LABELS = {
@@ -464,7 +467,7 @@ function g(parent, tag, ns = 'http://www.portalfiscal.inf.br/nfe') {
   return el ? el.textContent.trim() : '';
 }
 
-// ─── Parsing de NF-e ────────────────────────────────────────────────────────
+// ─── Parsing de NF-e (com extração de nItem, cEAN, dVenc) ──────────────────
 function parseNFe(xmlDoc, fileName) {
   const ns = 'http://www.portalfiscal.inf.br/nfe';
   let situacao = 'autorizada';
@@ -491,10 +494,27 @@ function parseNFe(xmlDoc, fileName) {
   if (tpEmis !== '1' && tpEmis !== '') situacao = 'contingencia';
 
   const dets = infNFe.getElementsByTagNameNS(ns, 'det');
-  const rows = [];
+  // Extrair data de vencimento da primeira duplicata (se houver)
+  let dVenc = '';
+  const cobr = infNFe.getElementsByTagNameNS(ns, 'cobr')[0] || infNFe.getElementsByTagName('cobr')[0];
+  if (cobr) {
+    const dup = cobr.getElementsByTagNameNS(ns, 'dup')[0] || cobr.getElementsByTagName('dup')[0];
+    if (dup) {
+      dVenc = g(dup, 'dVenc', ns);
+    }
+  }
 
+  const rows = [];
   for (let d = 0; d < (dets.length || 1); d++) {
     const det = dets[d];
+    // Número do item: atributo nItem ou índice+1
+    let nItem = '';
+    if (det) {
+      nItem = det.getAttribute('nItem') || (d+1).toString();
+    } else {
+      nItem = '1';
+    }
+
     const prod = det ? (det.getElementsByTagNameNS(ns, 'prod')[0] || det.getElementsByTagName('prod')[0]) : null;
     const imp = det ? (det.getElementsByTagNameNS(ns, 'imposto')[0] || det.getElementsByTagName('imposto')[0]) : null;
 
@@ -573,7 +593,9 @@ function parseNFe(xmlDoc, fileName) {
       destCNPJCPF: dest ? (g(dest, 'CNPJ', ns) || g(dest, 'CPF', ns)) : '',
       destMun: dest ? g(dest.getElementsByTagNameNS(ns, 'enderDest')[0] || dest, 'xMun', ns) : '',
       destUF: dest ? g(dest.getElementsByTagNameNS(ns, 'enderDest')[0] || dest, 'UF', ns) : '',
+      nItem: nItem,                                                         // NOVO
       cProd: prod ? g(prod, 'cProd', ns) : '',
+      cEAN: prod ? g(prod, 'cEAN', ns) : '',                                 // NOVO
       xProd: prod ? g(prod, 'xProd', ns) : '',
       NCM: prod ? g(prod, 'NCM', ns) : '',
       CFOP: prod ? g(prod, 'CFOP', ns) : '',
@@ -596,6 +618,7 @@ function parseNFe(xmlDoc, fileName) {
       chNFe: prot ? g(prot, 'chNFe', ns) : '',
       nProt: prot ? g(prot, 'nProt', ns) : '',
       infCpl: g(infNFe.getElementsByTagNameNS(ns, 'infAdic')[0] || infNFe, 'infCpl', ns),
+      dVenc: dVenc,                                                         // NOVO
       _file: fileName,
     };
     rows.push(row);
@@ -603,7 +626,7 @@ function parseNFe(xmlDoc, fileName) {
   return rows;
 }
 
-// ─── Parsing de evento de cancelamento ──────────────────────────────────────
+// ─── Parsing de evento de cancelamento (inalterado) ─────────────────────────
 function parseEventoCancelamento(xmlDoc) {
   const evento = xmlDoc.getElementsByTagNameNS('http://www.portalfiscal.inf.br/nfe', 'evento')[0]
              || xmlDoc.getElementsByTagName('evento')[0];
@@ -635,7 +658,7 @@ function parseEventoCancelamento(xmlDoc) {
   return { chNFe, tipo: 'cancelamento', nProt: nProtEvento };
 }
 
-// ─── Aplicar eventos às NF-es carregadas ────────────────────────────────────
+// ─── Aplicar eventos às NF-es carregadas (inalterado) ───────────────────────
 function aplicarEventos(rows, eventosMap) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -651,7 +674,7 @@ function aplicarEventos(rows, eventosMap) {
   return rows;
 }
 
-// ─── Renderização e helpers ─────────────────────────────────────────────────
+// ─── Renderização e helpers (inalterados, mas fmtDate aceitará dVenc) ───────
 function fmtDate(str) {
   if (!str) return '';
   try {
@@ -688,7 +711,7 @@ let sortState = { col: null, asc: true };
 function renderTable(rows) {
   const thead = document.getElementById('table-head');
   const tbody = document.getElementById('table-body');
-  thead.innerHTML = '<tr>' + COLUMNS.map((c, i) => `
+  thead.innerHTML = '</tr>' + COLUMNS.map((c, i) => `
     <th data-col="${i}" class="${sortState.col===i?'sorted':''}">
       ${c.label}<span class="sort-arrow">${sortState.col===i ? (sortState.asc?'▲':'▼') : '⇅'}</span>
     </th>`).join('') + '</tr>';
@@ -714,9 +737,9 @@ function renderTable(rows) {
   ).join('');
 }
 
-// ⭐ FUNÇÃO CORRIGIDA: conta notas distintas, não itens
+// ⭐ Função que conta notas distintas (já corrigida)
 function updateStats(rows) {
-  const notasMap = new Map(); // chave -> situacao da nota
+  const notasMap = new Map();
   for (const row of rows) {
     let key = row.chNFe;
     if (!key) key = `${row.emitCNPJ}|${row.nNF}|${row.serie}`;
@@ -753,7 +776,7 @@ document.getElementById('search-input').addEventListener('input', function() {
   renderTable(filtered);
 });
 
-// ─── Manipulação de arquivos ────────────────────────────────────────────────
+// ─── Manipulação de arquivos (inalterado) ───────────────────────────────────
 function addFiles(newFiles) {
   const existing = new Set(loadedFiles.map(f => f.name + f.size));
   Array.from(newFiles).forEach(f => {
@@ -793,7 +816,7 @@ dz.addEventListener('drop', e => {
 });
 document.getElementById('xml-input').addEventListener('change', e => addFiles(e.target.files));
 
-// ─── Processamento principal ────────────────────────────────────────────────
+// ─── Processamento principal (inalterado) ───────────────────────────────────
 document.getElementById('btn-process').addEventListener('click', async () => {
   if (!loadedFiles.length) return;
   parsedRows = [];
@@ -845,7 +868,7 @@ document.getElementById('btn-process').addEventListener('click', async () => {
   showToast(`✅ ${parsedRows.length} linha(s) processada(s) e eventos aplicados.`);
 });
 
-// ─── Exportação Excel ───────────────────────────────────────────────────────
+// ─── Exportação Excel (ajustada para incluir novas colunas) ─────────────────
 document.getElementById('btn-export').addEventListener('click', () => {
   if (!parsedRows.length) return;
   const headers = COLUMNS.map(c => c.label);
